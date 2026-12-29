@@ -1,10 +1,12 @@
-from fastapi import Depends, FastAPI
+from decimal import Decimal
+
+from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from database import engine
-from models import Salon
+from models import Master, Salon, Service
 
 app = FastAPI(title="Salon Booking")
 
@@ -20,8 +22,41 @@ class SalonIn(BaseModel):
 
 class SalonOut(SalonIn):
     model_config = ConfigDict(from_attributes=True)
-
     id: int
+
+
+class MasterIn(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+
+
+class MasterOut(MasterIn):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    salon_id: int
+
+
+class ServiceIn(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    price: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
+    duration_minutes: int = Field(gt=0, le=480)
+
+
+class ServiceOut(ServiceIn):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    salon_id: int
+
+
+def save(session: Session, item):
+    session.add(item)
+    session.commit()
+    session.refresh(item)
+    return item
+
+
+def check_salon(session: Session, salon_id: int):
+    if session.get(Salon, salon_id) is None:
+        raise HTTPException(status_code=404, detail="Salon not found")
 
 
 @app.get("/health")
@@ -31,13 +66,25 @@ def health():
 
 @app.post("/salons", response_model=SalonOut, status_code=201)
 def create_salon(data: SalonIn, session: Session = Depends(get_session)):
-    salon = Salon(name=data.name)
-    session.add(salon)
-    session.commit()
-    session.refresh(salon)
-    return salon
+    return save(session, Salon(**data.model_dump()))
 
 
 @app.get("/salons", response_model=list[SalonOut])
 def list_salons(session: Session = Depends(get_session)):
     return session.scalars(select(Salon).order_by(Salon.id)).all()
+
+
+@app.post("/salons/{salon_id}/masters", response_model=MasterOut, status_code=201)
+def create_master(
+    salon_id: int, data: MasterIn, session: Session = Depends(get_session)
+):
+    check_salon(session, salon_id)
+    return save(session, Master(salon_id=salon_id, **data.model_dump()))
+
+
+@app.post("/salons/{salon_id}/services", response_model=ServiceOut, status_code=201)
+def create_service(
+    salon_id: int, data: ServiceIn, session: Session = Depends(get_session)
+):
+    check_salon(session, salon_id)
+    return save(session, Service(salon_id=salon_id, **data.model_dump()))
