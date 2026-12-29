@@ -88,3 +88,6 @@ def create_service(
 ):
     check_salon(session, salon_id)
     return save(session, Service(salon_id=salon_id, **data.model_dump()))
+from bookings import router
+
+app.include_router(router)
