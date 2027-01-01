@@ -5,10 +5,14 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from auth import router as auth_router
+from bookings import router
 from database import engine
 from models import Master, Salon, Service
 
 app = FastAPI(title="Salon Booking")
+app.include_router(router)
+app.include_router(auth_router)
 
 
 def get_session():
@@ -88,6 +92,3 @@ def create_service(
 ):
     check_salon(session, salon_id)
     return save(session, Service(salon_id=salon_id, **data.model_dump()))
-from bookings import router
-
-app.include_router(router)
