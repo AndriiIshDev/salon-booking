@@ -5,10 +5,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from auth import get_current_user
 from auth import router as auth_router
 from bookings import router
 from database import engine
-from models import Master, Salon, Service
+from models import Master, Salon, Service, User
 
 app = FastAPI(title="Salon Booking")
 app.include_router(router)
@@ -58,9 +59,12 @@ def save(session: Session, item):
     return item
 
 
-def check_salon(session: Session, salon_id: int):
-    if session.get(Salon, salon_id) is None:
-        raise HTTPException(status_code=404, detail="Salon not found")
+def check_owner(session: Session, salon_id: int, user: User):
+    salon = session.get(Salon, salon_id)
+    if salon is None:
+        raise HTTPException(404, "Salon not found")
+    if salon.owner_id != user.id:
+        raise HTTPException(403, "This is not your salon")
 
 
 @app.get("/health")
@@ -69,8 +73,12 @@ def health():
 
 
 @app.post("/salons", response_model=SalonOut, status_code=201)
-def create_salon(data: SalonIn, session: Session = Depends(get_session)):
-    return save(session, Salon(**data.model_dump()))
+def create_salon(
+    data: SalonIn,
+    session: Session = Depends(get_session),
+    user: User = Depends(get_current_user),
+):
+    return save(session, Salon(name=data.name, owner_id=user.id))
 
 
 @app.get("/salons", response_model=list[SalonOut])
@@ -80,15 +88,21 @@ def list_salons(session: Session = Depends(get_session)):
 
 @app.post("/salons/{salon_id}/masters", response_model=MasterOut, status_code=201)
 def create_master(
-    salon_id: int, data: MasterIn, session: Session = Depends(get_session)
+    salon_id: int,
+    data: MasterIn,
+    session: Session = Depends(get_session),
+    user: User = Depends(get_current_user),
 ):
-    check_salon(session, salon_id)
+    check_owner(session, salon_id, user)
     return save(session, Master(salon_id=salon_id, **data.model_dump()))
 
 
 @app.post("/salons/{salon_id}/services", response_model=ServiceOut, status_code=201)
 def create_service(
-    salon_id: int, data: ServiceIn, session: Session = Depends(get_session)
+    salon_id: int,
+    data: ServiceIn,
+    session: Session = Depends(get_session),
+    user: User = Depends(get_current_user),
 ):
-    check_salon(session, salon_id)
+    check_owner(session, salon_id, user)
     return save(session, Service(salon_id=salon_id, **data.model_dump()))
