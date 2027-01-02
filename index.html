@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Онлайн-запись</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        max-width: 400px;
+        margin: 40px auto;
+        padding: 0 16px;
+      }
+      label {
+        display: block;
+        margin-top: 12px;
+      }
+      select,
+      input,
+      button {
+        width: 100%;
+        padding: 8px;
+        box-sizing: border-box;
+      }
+      button {
+        margin-top: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Онлайн-запись</h1>
+    <label
+      >Салон
+      <select id="salon"></select
+    ></label>
+    <label
+      >Мастер
+      <select id="master"></select
+    ></label>
+    <label
+      >Услуга
+      <select id="service"></select
+    ></label>
+    <label>Дата <input id="day" type="date" /></label>
+    <label
+      >Время
+      <select id="slot"></select
+    ></label>
+    <label>Ваше имя <input id="name" maxlength="100" /></label>
+    <button id="book">Записаться</button>
+    <p id="message"></p>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+
+      async function getJson(url) {
+        const response = await fetch(url);
+        return response.ok ? response.json() : [];
+      }
+
+      function fill(id, items) {
+        $(id).replaceChildren(...items.map((i) => new Option(i.name, i.id)));
+      }
+
+      async function loadSalons() {
+        const salons = await getJson("/salons");
+        fill(
+          "salon",
+          salons.map((s) => ({ id: s.id, name: `${s.name} (№${s.id})` })),
+        );
+        await loadSalon();
+      }
+
+      async function loadSalon() {
+        const id = $("salon").value;
+        fill("master", await getJson(`/salons/${id}/masters`));
+        fill("service", await getJson(`/salons/${id}/services`));
+        await loadSlots();
+      }
+
+      async function loadSlots() {
+        const master = $("master").value;
+        const service = $("service").value;
+        const day = $("day").value;
+        let slots = [];
+        if (master && service && day) {
+          slots = await getJson(
+            `/masters/${master}/slots?service_id=${service}&day=${day}`,
+          );
+        }
+        fill(
+          "slot",
+          slots.map((s) => ({ id: s, name: s.slice(11, 16) })),
+        );
+      }
+
+      async function book() {
+        if (!$("slot").value || !$("name").value.trim()) {
+          $("message").textContent = "Выберите время и введите имя.";
+          return;
+        }
+        const response = await fetch("/bookings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            master_id: Number($("master").value),
+            service_id: Number($("service").value),
+            client_name: $("name").value.trim(),
+            starts_at: $("slot").value,
+          }),
+        });
+        $("message").textContent = response.ok
+          ? "Вы записаны!"
+          : "Не получилось записаться. Выберите другое время.";
+        await loadSlots();
+      }
+
+      $("salon").onchange = loadSalon;
+      for (const id of ["master", "service", "day"]) $(id).onchange = loadSlots;
+      $("book").onclick = book;
+
+      const tomorrow = new Date(Date.now() + 86400000);
+      $("day").value = tomorrow.toLocaleDateString("sv-SE");
+      loadSalons();
+    </script>
+  </body>
+</html>

@@ -106,3 +106,5 @@ def create_service(
 ):
     check_owner(session, salon_id, user)
     return save(session, Service(salon_id=salon_id, **data.model_dump()))
+from web import router as web_router
+app.include_router(web_router)
