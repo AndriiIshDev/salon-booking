@@ -1,10 +1,11 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from auth import get_current_user
 from database import engine
-from models import Master, Service
+from models import Booking, Master, Salon, Service, User
 
 router = APIRouter()
 
@@ -28,4 +29,29 @@ def list_services(salon_id: int):
         return [
             {"id": s.id, "name": f"{s.name}, {s.price} грн"}
             for s in session.scalars(query)
+        ]
+
+
+@router.get("/salons/{salon_id}/bookings")
+def list_bookings(salon_id: int, user: User = Depends(get_current_user)):
+    with Session(engine) as session:
+        salon = session.get(Salon, salon_id)
+        if salon is None:
+            raise HTTPException(404, "Salon not found")
+        if salon.owner_id != user.id:
+            raise HTTPException(403, "This is not your salon")
+        query = (
+            select(Booking, Master.name)
+            .join(Master, Booking.master_id == Master.id)
+            .where(Master.salon_id == salon_id)
+            .order_by(Booking.starts_at)
+        )
+        return [
+            {
+                "id": booking.id,
+                "master": master,
+                "client": booking.client_name,
+                "starts_at": booking.starts_at,
+            }
+            for booking, master in session.execute(query)
         ]
