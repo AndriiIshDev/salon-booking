@@ -5,50 +5,102 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Онлайн-запись</title>
     <style>
+      * {
+        box-sizing: border-box;
+      }
       body {
-        font-family: sans-serif;
-        max-width: 400px;
-        margin: 40px auto;
-        padding: 0 16px;
+        font-family: "Segoe UI", sans-serif;
+        background: #fbf7f6;
+        color: #3d3436;
+        margin: 0;
+        padding: 32px 16px;
+      }
+      main {
+        max-width: 440px;
+        margin: 0 auto;
+        background: #fff;
+        padding: 32px;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(120, 70, 80, 0.08);
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 28px;
+      }
+      .hint {
+        margin: 0 0 12px;
+        color: #8d7f82;
       }
       label {
         display: block;
-        margin-top: 12px;
+        margin-top: 16px;
+        font-size: 14px;
+        font-weight: 600;
       }
       select,
       input,
       button {
         width: 100%;
-        padding: 8px;
-        box-sizing: border-box;
+        padding: 12px;
+        margin-top: 6px;
+        border-radius: 10px;
+        font: inherit;
+      }
+      select,
+      input {
+        border: 1px solid #eadfe0;
+        background: #fff;
+        color: inherit;
+        font-weight: 400;
+      }
+      select:focus,
+      input:focus {
+        outline: 2px solid #d98a9b;
+        border-color: transparent;
       }
       button {
-        margin-top: 20px;
+        margin-top: 24px;
+        border: 0;
+        background: #c4687c;
+        color: #fff;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #ad556a;
+      }
+      #message {
+        min-height: 24px;
+        margin: 16px 0 0;
+        text-align: center;
       }
     </style>
   </head>
   <body>
-    <h1>Онлайн-запись</h1>
-    <label
-      >Салон
-      <select id="salon"></select
-    ></label>
-    <label
-      >Мастер
-      <select id="master"></select
-    ></label>
-    <label
-      >Услуга
-      <select id="service"></select
-    ></label>
-    <label>Дата <input id="day" type="date" /></label>
-    <label
-      >Время
-      <select id="slot"></select
-    ></label>
-    <label>Ваше имя <input id="name" maxlength="100" /></label>
-    <button id="book">Записаться</button>
-    <p id="message"></p>
+    <main>
+      <h1>Онлайн-запись</h1>
+      <p class="hint">Выберите услугу и удобное время</p>
+      <label
+        >Салон
+        <select id="salon"></select
+      ></label>
+      <label
+        >Мастер
+        <select id="master"></select
+      ></label>
+      <label
+        >Услуга
+        <select id="service"></select
+      ></label>
+      <label>Дата <input id="day" type="date" /></label>
+      <label
+        >Время
+        <select id="slot"></select
+      ></label>
+      <label>Ваше имя <input id="name" maxlength="100" /></label>
+      <button id="book">Записаться</button>
+      <p id="message"></p>
+    </main>
 
     <script>
       const $ = (id) => document.getElementById(id);

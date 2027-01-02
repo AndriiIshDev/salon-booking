@@ -5,61 +5,130 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Кабинет владельца</title>
     <style>
+      * {
+        box-sizing: border-box;
+      }
       body {
-        font-family: sans-serif;
-        max-width: 600px;
-        margin: 40px auto;
-        padding: 0 16px;
+        font-family: "Segoe UI", sans-serif;
+        background: #fbf7f6;
+        color: #3d3436;
+        margin: 0;
+        padding: 32px 16px;
+      }
+      main {
+        max-width: 680px;
+        margin: 0 auto;
+        background: #fff;
+        padding: 32px;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(120, 70, 80, 0.08);
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 28px;
+      }
+      .hint {
+        margin: 0 0 20px;
+        color: #8d7f82;
       }
       input,
       select,
       button {
+        font: inherit;
+        border-radius: 10px;
+      }
+      input,
+      select {
         width: 100%;
-        padding: 8px;
-        margin-top: 8px;
-        box-sizing: border-box;
+        padding: 12px;
+        margin-top: 12px;
+        border: 1px solid #eadfe0;
+        background: #fff;
+        color: inherit;
+      }
+      input:focus,
+      select:focus {
+        outline: 2px solid #d98a9b;
+        border-color: transparent;
+      }
+      button {
+        border: 0;
+        background: #c4687c;
+        color: #fff;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #ad556a;
+      }
+      #enter {
+        width: 100%;
+        padding: 12px;
+        margin-top: 20px;
+      }
+      .table {
+        overflow-x: auto;
       }
       table {
         width: 100%;
         margin-top: 20px;
         border-collapse: collapse;
       }
-      td,
-      th {
-        border: 1px solid #ccc;
-        padding: 8px;
+      th,
+      td {
+        padding: 12px 8px;
         text-align: left;
+        border-bottom: 1px solid #f1e7e8;
+      }
+      th {
+        font-size: 13px;
+        color: #8d7f82;
       }
       td button {
-        margin-top: 0;
+        padding: 6px 12px;
+        font-size: 14px;
+        background: #f8e9ec;
+        color: #ad556a;
+      }
+      td button:hover {
+        background: #f1d7dd;
+      }
+      #message {
+        margin: 16px 0 0;
+        text-align: center;
       }
     </style>
   </head>
   <body>
-    <h1>Кабинет владельца</h1>
+    <main>
+      <h1>Кабинет владельца</h1>
+      <p class="hint">Записи клиентов вашего салона</p>
 
-    <div id="login">
-      <input id="email" type="email" placeholder="Email" />
-      <input id="password" type="password" placeholder="Пароль" />
-      <button id="enter">Войти</button>
-    </div>
+      <div id="login">
+        <input id="email" type="email" placeholder="Email" />
+        <input id="password" type="password" placeholder="Пароль" />
+        <button id="enter">Войти</button>
+      </div>
 
-    <div id="panel" hidden>
-      <select id="salon"></select>
-      <table>
-        <thead>
-          <tr>
-            <th>Дата и время</th>
-            <th>Мастер</th>
-            <th>Клиент</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody id="rows"></tbody>
-      </table>
-    </div>
+      <div id="panel" hidden>
+        <select id="salon"></select>
+        <div class="table">
+          <table>
+            <thead>
+              <tr>
+                <th>Дата и время</th>
+                <th>Мастер</th>
+                <th>Клиент</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </div>
 
-    <p id="message"></p>
+      <p id="message"></p>
+    </main>
 
     <script>
       const $ = (id) => document.getElementById(id);
@@ -101,7 +170,10 @@
         $("rows").replaceChildren();
         for (const b of bookings) {
           const row = $("rows").insertRow();
-          const time = new Date(b.starts_at).toLocaleString("ru-RU");
+          const time = new Date(b.starts_at).toLocaleString("ru-RU", {
+            dateStyle: "short",
+            timeStyle: "short",
+          });
           for (const value of [time, b.master, b.client]) {
             row.insertCell().textContent = value;
           }
