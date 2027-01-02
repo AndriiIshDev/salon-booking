@@ -4,7 +4,7 @@
 
 ## Стек
 
-Python, FastAPI, PostgreSQL, SQLAlchemy, Alembic, pytest.
+Python, FastAPI, PostgreSQL, SQLAlchemy, Alembic, pytest, HTML, JavaScript.
 Позже: Docker, Angular, напоминания в Telegram.
 
 ## Этапы
@@ -13,5 +13,5 @@ Python, FastAPI, PostgreSQL, SQLAlchemy, Alembic, pytest.
 - [x] 2. База данных: салоны, мастера, услуги, записи
 - [x] 3. Свободные слоты и защита от двойной записи, тесты
 - [x] 4. Регистрация, вход, роли
-- [ ] 5. Веб-интерфейс
+- [x] 5. Веб-интерфейс
 - [ ] 6. Telegram, Docker, деплой, README

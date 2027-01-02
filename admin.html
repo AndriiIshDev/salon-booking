@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Кабинет владельца</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        max-width: 600px;
+        margin: 40px auto;
+        padding: 0 16px;
+      }
+      input,
+      select,
+      button {
+        width: 100%;
+        padding: 8px;
+        margin-top: 8px;
+        box-sizing: border-box;
+      }
+      table {
+        width: 100%;
+        margin-top: 20px;
+        border-collapse: collapse;
+      }
+      td,
+      th {
+        border: 1px solid #ccc;
+        padding: 8px;
+        text-align: left;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Кабинет владельца</h1>
+
+    <div id="login">
+      <input id="email" type="email" placeholder="Email" />
+      <input id="password" type="password" placeholder="Пароль" />
+      <button id="enter">Войти</button>
+    </div>
+
+    <div id="panel" hidden>
+      <select id="salon"></select>
+      <table>
+        <thead>
+          <tr>
+            <th>Дата и время</th>
+            <th>Мастер</th>
+            <th>Клиент</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+
+    <p id="message"></p>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      let token = "";
+
+      async function getJson(url) {
+        const response = await fetch(url, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        return response.ok ? response.json() : [];
+      }
+
+      async function login() {
+        const response = await fetch("/login", {
+          method: "POST",
+          body: new URLSearchParams({
+            username: $("email").value,
+            password: $("password").value,
+          }),
+        });
+        if (!response.ok) {
+          $("message").textContent = "Неверный email или пароль.";
+          return;
+        }
+        token = (await response.json()).access_token;
+        $("login").hidden = true;
+        $("panel").hidden = false;
+        $("message").textContent = "";
+        const salons = await getJson("/my/salons");
+        $("salon").replaceChildren(
+          ...salons.map((s) => new Option(s.name, s.id)),
+        );
+        await loadBookings();
+      }
+
+      async function loadBookings() {
+        const id = $("salon").value;
+        const bookings = id ? await getJson(`/salons/${id}/bookings`) : [];
+        $("rows").replaceChildren();
+        for (const b of bookings) {
+          const row = $("rows").insertRow();
+          const time = new Date(b.starts_at).toLocaleString("ru-RU");
+          for (const value of [time, b.master, b.client]) {
+            row.insertCell().textContent = value;
+          }
+        }
+        $("message").textContent = bookings.length ? "" : "Записей пока нет.";
+      }
+
+      $("enter").onclick = login;
+      $("salon").onchange = loadBookings;
+    </script>
+  </body>
+</html>

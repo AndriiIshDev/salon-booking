@@ -15,6 +15,18 @@ def home():
     return FileResponse("index.html")
 
 
+@router.get("/admin", include_in_schema=False)
+def admin():
+    return FileResponse("admin.html")
+
+
+@router.get("/my/salons")
+def my_salons(user: User = Depends(get_current_user)):
+    with Session(engine) as session:
+        query = select(Salon).where(Salon.owner_id == user.id).order_by(Salon.id)
+        return [{"id": s.id, "name": s.name} for s in session.scalars(query)]
+
+
 @router.get("/salons/{salon_id}/masters")
 def list_masters(salon_id: int):
     with Session(engine) as session:
