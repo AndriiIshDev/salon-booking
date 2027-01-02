@@ -67,3 +67,17 @@ def list_bookings(salon_id: int, user: User = Depends(get_current_user)):
             }
             for booking, master in session.execute(query)
         ]
+
+
+@router.delete("/bookings/{booking_id}", status_code=204)
+def cancel_booking(booking_id: int, user: User = Depends(get_current_user)):
+    with Session(engine) as session:
+        booking = session.get(Booking, booking_id)
+        if booking is None:
+            raise HTTPException(404, "Booking not found")
+        master = session.get(Master, booking.master_id)
+        salon = session.get(Salon, master.salon_id)
+        if salon.owner_id != user.id:
+            raise HTTPException(403, "This is not your salon")
+        session.delete(booking)
+        session.commit()

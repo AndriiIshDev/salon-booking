@@ -30,6 +30,9 @@
         padding: 8px;
         text-align: left;
       }
+      td button {
+        margin-top: 0;
+      }
     </style>
   </head>
   <body>
@@ -49,6 +52,7 @@
             <th>Дата и время</th>
             <th>Мастер</th>
             <th>Клиент</th>
+            <th></th>
           </tr>
         </thead>
         <tbody id="rows"></tbody>
@@ -101,8 +105,23 @@
           for (const value of [time, b.master, b.client]) {
             row.insertCell().textContent = value;
           }
+          const button = document.createElement("button");
+          button.textContent = "Отменить";
+          button.onclick = () => cancelBooking(b.id);
+          row.insertCell().append(button);
         }
         $("message").textContent = bookings.length ? "" : "Записей пока нет.";
+      }
+
+      async function cancelBooking(id) {
+        if (!confirm("Отменить эту запись?")) return;
+        const response = await fetch(`/bookings/${id}`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        await loadBookings();
+        if (!response.ok)
+          $("message").textContent = "Не удалось отменить запись.";
       }
 
       $("enter").onclick = login;
